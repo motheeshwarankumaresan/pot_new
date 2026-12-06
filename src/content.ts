@@ -67,7 +67,8 @@ export const CONTENT = {
     tryhackme: PROFILE_LINKS.tryhackme,
     hackthebox: PROFILE_LINKS.hackthebox,
     offsec: PROFILE_LINKS.offsec,
-    ctfDriveFolder: 'https://drive.google.com/drive/folders/your-ctf-certificates',
+    ctfDriveFolder:
+      'https://drive.google.com/drive/folders/1tetqnWmWn8qo-wKLgaDJWRYF7J_qqOdK?usp=drive_link',
   },
 
   work: {

@@ -60,6 +60,10 @@ test('external profile links are fully wired with https URLs in links and work e
     CONTENT.media.resumePdf,
     'https://drive.google.com/drive/folders/1KxRl8uXs94bweC4mVhC31bYSvolw7z7p?usp=sharing'
   );
+  assert.equal(
+    CONTENT.links.ctfDriveFolder,
+    'https://drive.google.com/drive/folders/1tetqnWmWn8qo-wKLgaDJWRYF7J_qqOdK?usp=drive_link'
+  );
 
   const byId = Object.fromEntries(CONTENT.work.entries.map((entry) => [entry.id, entry.href]));
   assert.equal(byId.tryhackme, CONTENT.links.tryhackme);
