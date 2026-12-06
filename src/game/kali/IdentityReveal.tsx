@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Download, FileCheck2, LogOut, ShieldCheck } from 'lucide-react';
+import { gameApiFetch } from './types';
 
 interface IdentityRevealProps {
   onOpenResume: () => void;
@@ -11,6 +13,36 @@ export function IdentityReveal({
   onContinueDesktop,
   onExitGame,
 }: IdentityRevealProps) {
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  const handleDownloadResume = async () => {
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      const res = await gameApiFetch('/api/game/resume?download=1');
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Unable to download resume PDF');
+      }
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = 'Motheeshwaran_Kumaresan_Resume.pdf';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+    } catch (err) {
+      setDownloadError(
+        err instanceof Error ? err.message : 'Unable to download resume PDF'
+      );
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
     <div
       data-testid="identity-reveal-overlay"
@@ -61,16 +93,16 @@ export function IdentityReveal({
             <span>Open Unlocked Resume</span>
           </button>
 
-          <a
-            href="https://drive.google.com/drive/u/0/folders/1KxRl8uXs94bweC4mVhC31bYSvolw7z7p"
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={handleDownloadResume}
+            disabled={downloading}
             data-testid="download-unlocked-resume-btn"
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md border border-emerald-400/60 bg-emerald-950/60 px-5 py-2.5 font-mono text-xs font-semibold text-emerald-200 hover:bg-emerald-900/70"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md border border-emerald-400/60 bg-emerald-950/60 px-5 py-2.5 font-mono text-xs font-semibold text-emerald-200 hover:bg-emerald-900/70 disabled:opacity-60"
           >
             <Download className="h-4 w-4" />
-            <span>Download Resume PDF</span>
-          </a>
+            <span>{downloading ? 'Downloading...' : 'Download Resume PDF'}</span>
+          </button>
 
           <button
             type="button"
@@ -89,6 +121,12 @@ export function IdentityReveal({
             <span>Exit to Portfolio</span>
           </button>
         </div>
+
+        {downloadError && (
+          <p className="mt-3 text-center font-mono text-xs text-rose-300">
+            {downloadError}
+          </p>
+        )}
       </div>
     </div>
   );

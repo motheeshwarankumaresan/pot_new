@@ -214,7 +214,7 @@ async function startServer() {
       'public',
       'assets',
       'aistudio',
-      'Motheeshwaran_b6059e8e.pdf'
+      'Motheeshwaran_04adab20.pdf'
     );
     if (!fs.existsSync(pdfPath)) {
       res.status(404).json({
@@ -225,7 +225,7 @@ async function startServer() {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',
-      'inline; filename="Motheeshwaran_Kumaresan_Resume.pdf"'
+      `${req.query.download === '1' ? 'attachment' : 'inline'}; filename="Motheeshwaran_Kumaresan_Resume.pdf"`
     );
     fs.createReadStream(pdfPath).pipe(res);
   });
