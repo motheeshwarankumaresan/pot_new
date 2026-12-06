@@ -1,0 +1,46 @@
+services:
+  # Isolated fictional target web & service container on private internal network
+  target-node:
+    build:
+      context: ./target
+    container_name: mothee-target-node
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 256m
+    cpus: "0.5"
+    pids_limit: 64
+    networks:
+      lab_internal:
+        ipv4_address: 172.28.0.20
+    restart: unless-stopped
+
+  # Player Kali Linux PTY container (spawned per session by lab-gateway in production)
+  kali-sandbox-template:
+    build:
+      context: ./kali
+    image: mothee-files/kali-student:latest
+    profiles: ["template"]
+    read_only: false
+    privileged: false
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 512m
+    cpus: "0.75"
+    pids_limit: 96
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    networks:
+      - lab_internal
+
+networks:
+  lab_internal:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

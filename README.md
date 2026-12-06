@@ -1,11 +1,20 @@
-<div align="center">
+# Motheeshwaran | Pentester's Room
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+An interactive, mobile-first lofi room portfolio built with React, TypeScript, and Tailwind CSS.
 
-  <h1>Built with AI Studio</h2>
+## Replacing the Room Video & Poster
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+1. Place your looping room video (recommended under 8MB, H.264 `.mp4`) at:
+   `public/assets/scene.mp4`
+2. Place your still fallback / OpenGraph frame at:
+   `public/assets/poster.jpg`
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+If `public/assets/scene.mp4` is not present, the app checks for the attached fallback video, then `/assets/poster.jpg`, and finally falls back to a `#17122b` dusk CSS gradient so it never renders a broken state.
 
-</div>
+## Updating Links, Photo, Poems, and Copy
+
+All copy, links, and media paths live in `src/content.ts` under `CONTENT`:
+
+- `CONTENT.links`: Update `linkedin`, `github`, `tryhackme`, `hackthebox`, `offsec`, and `ctfDriveFolder`.
+- `CONTENT.story.photo.src`: Set a photo path (for example `/assets/me.jpg`) to replace the portrait placeholder.
+- `CONTENT.poems.items`: Add `{ title, body }` objects to publish Tamil poems on the Poems panel.

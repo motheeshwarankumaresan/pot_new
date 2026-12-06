@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Figtree", system-ui, -apple-system, sans-serif;
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-tamil: "Noto Serif Tamil", "Latha", serif;
+  --font-marker: "Caveat", "Fraunces", cursive, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #17122b;
+    color: #f4ead8;
+    font-family: var(--font-sans);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    height: 100%;
+  }
+}
+
+/* Dusk lofi CSS gradient fallback when video and poster are absent */
+.room-gradient-fallback {
+  background-color: #17122b;
+  background-image:
+    radial-gradient(circle at 52% 42%, rgba(240, 138, 75, 0.2) 0%, rgba(240, 138, 75, 0.05) 30%, transparent 58%),
+    radial-gradient(circle at 22% 24%, rgba(111, 214, 208, 0.1) 0%, transparent 45%),
+    linear-gradient(180deg, #2a1f4a 0%, #1d1636 52%, #17122b 100%);
+}
+
+/* Subtle scrollbar inside editorial panels */
+.panel-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.panel-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.panel-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(42, 31, 74, 0.28);
+  border-radius: 9999px;
+}
+
+.panel-scroll-dark::-webkit-scrollbar-thumb {
+  background-color: rgba(244, 234, 216, 0.22);
+}
+
+@keyframes chai-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-chai-pulse {
+  animation: chai-breathe 1.8s ease-in-out infinite;
+}
+
+@keyframes ticker-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-internship-ticker {
+  display: inline-flex;
+  width: max-content;
+  animation: ticker-scroll 11s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-chai-pulse,
+  .animate-internship-ticker {
+    animation: none !important;
+  }
+}
