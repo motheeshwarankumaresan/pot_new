@@ -1,4 +1,4 @@
-import { FileCheck2, LogOut, ShieldCheck } from 'lucide-react';
+import { Download, FileCheck2, LogOut, ShieldCheck } from 'lucide-react';
 
 interface IdentityRevealProps {
   onOpenResume: () => void;
@@ -60,6 +60,17 @@ export function IdentityReveal({
             <FileCheck2 className="h-4 w-4" />
             <span>Open Unlocked Resume</span>
           </button>
+
+          <a
+            href="https://drive.google.com/drive/u/0/folders/1KxRl8uXs94bweC4mVhC31bYSvolw7z7p"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="download-unlocked-resume-btn"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md border border-emerald-400/60 bg-emerald-950/60 px-5 py-2.5 font-mono text-xs font-semibold text-emerald-200 hover:bg-emerald-900/70"
+          >
+            <Download className="h-4 w-4" />
+            <span>Download Resume PDF</span>
+          </a>
 
           <button
             type="button"
