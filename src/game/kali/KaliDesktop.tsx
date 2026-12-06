@@ -86,7 +86,6 @@ export function KaliDesktop({ onExitGame }: KaliDesktopProps) {
   });
   const [clockText, setClockText] = useState('');
 
-  const [topZ, setTopZ] = useState(20);
   const [windows, setWindows] = useState<DesktopWindow[]>([
     {
       id: 'missions',
@@ -158,50 +157,43 @@ export function KaliDesktop({ onExitGame }: KaliDesktopProps) {
     return () => window.clearInterval(id);
   }, []);
 
-  const openOrFocusApp = useCallback(
-    (appId: WindowAppId) => {
-      setShowAppMenu(false);
-      setTopZ((z) => {
-        const nextZ = z + 1;
-        setWindows((prev) => {
-          const existing = prev.find((w) => w.id === appId);
-          if (existing) {
-            return prev.map((w) =>
-              w.id === appId
-                ? { ...w, minimized: false, zIndex: nextZ }
-                : w
-            );
-          }
-          const spec = APP_CATALOG.find((a) => a.id === appId)!;
-          const offset = (prev.length % 5) * 26;
-          return [
-            ...prev,
-            {
-              id: appId,
-              title: spec.label,
-              x: 260 + offset,
-              y: 28 + offset,
-              width: spec.defaultSize.w,
-              height: spec.defaultSize.h,
-              minimized: false,
-              maximized: false,
-              zIndex: nextZ,
-            },
-          ];
-        });
-        return nextZ;
-      });
-    },
-    []
-  );
+  const openOrFocusApp = useCallback((appId: WindowAppId) => {
+    setShowAppMenu(false);
+    setWindows((prev) => {
+      const nextZ = prev.reduce((m, w) => Math.max(m, w.zIndex), 15) + 1;
+      const existing = prev.find((w) => w.id === appId);
+      if (existing) {
+        return prev.map((w) =>
+          w.id === appId ? { ...w, minimized: false, zIndex: nextZ } : w
+        );
+      }
+      const spec = APP_CATALOG.find((a) => a.id === appId)!;
+      const offset = (prev.length % 5) * 26;
+      return [
+        ...prev,
+        {
+          id: appId,
+          title: spec.label,
+          x: 260 + offset,
+          y: 28 + offset,
+          width: spec.defaultSize.w,
+          height: spec.defaultSize.h,
+          minimized: false,
+          maximized: false,
+          zIndex: nextZ,
+        },
+      ];
+    });
+  }, []);
 
   const focusWindow = useCallback((appId: WindowAppId) => {
-    setTopZ((z) => {
-      const nextZ = z + 1;
-      setWindows((prev) =>
-        prev.map((w) => (w.id === appId ? { ...w, zIndex: nextZ } : w))
-      );
-      return nextZ;
+    setWindows((prev) => {
+      const target = prev.find((w) => w.id === appId);
+      if (!target) return prev;
+      const maxZ = prev.reduce((m, w) => Math.max(m, w.zIndex), 15);
+      if (target.zIndex >= maxZ && maxZ > 0) return prev;
+      const nextZ = maxZ + 1;
+      return prev.map((w) => (w.id === appId ? { ...w, zIndex: nextZ } : w));
     });
   }, []);
 

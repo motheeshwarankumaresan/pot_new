@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { CONTENT } from '../content';
 import {
   formatISTClock,
   getNextMediaStage,
@@ -40,4 +41,28 @@ test('getPanelSurfaceTone uses paper for reading/game panels and dusk for contac
   assert.equal(getPanelSurfaceTone('game'), 'paper');
   assert.equal(getPanelSurfaceTone('poems'), 'paper');
   assert.equal(getPanelSurfaceTone('contact'), 'dusk');
+});
+
+test('external profile links are fully wired with https URLs in links and work entries', () => {
+  assert.equal(CONTENT.links.linkedin, 'https://www.linkedin.com/in/motheeshwaran-kumaresan');
+  assert.equal(CONTENT.links.github, 'https://github.com/motheeshwarankumaresan');
+  assert.equal(CONTENT.links.tryhackme, 'https://tryhackme.com/p/motheeshwaranmottukumaresan');
+  assert.equal(
+    CONTENT.links.hackthebox,
+    'https://profile.hackthebox.com/profile/019c8eb3-0e53-70a4-a18f-5cd4f659ce72?utm_medium=copy_url'
+  );
+  assert.equal(
+    CONTENT.links.offsec,
+    'https://portal.offsec.com/public-profile/32ffd03f-59d2-4889-9a03-09022722afbe'
+  );
+
+  assert.equal(
+    CONTENT.media.resumePdf,
+    'https://drive.google.com/drive/folders/1KxRl8uXs94bweC4mVhC31bYSvolw7z7p?usp=sharing'
+  );
+
+  const byId = Object.fromEntries(CONTENT.work.entries.map((entry) => [entry.id, entry.href]));
+  assert.equal(byId.tryhackme, CONTENT.links.tryhackme);
+  assert.equal(byId.hackthebox, CONTENT.links.hackthebox);
+  assert.equal(byId.offsec, CONTENT.links.offsec);
 });

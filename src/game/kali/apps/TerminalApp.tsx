@@ -1,11 +1,13 @@
 import '@xterm/xterm/css/xterm.css';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, Terminal as TermIcon } from 'lucide-react';
 import {
+  gameApiFetch,
   getStoredSessionToken,
   LabInfrastructureStatus,
+  setStoredSessionToken,
 } from '../types';
 
 interface TerminalAppProps {
@@ -16,7 +18,12 @@ interface TerminalAppProps {
 export function TerminalApp({ labStatus, onRefreshStatus }: TerminalAppProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
+  const fitRef = useRef<FitAddon | null>(null);
+  const wsRef = useRef<WebSocket | null>(null);
   const wsConnectedRef = useRef(false);
+  const retriedSessionRef = useRef(false);
+  const disposedRef = useRef(false);
+
   const [wsState, setWsState] = useState<'connecting' | 'connected' | 'offline'>(
     'connecting'
   );
@@ -24,9 +31,102 @@ export function TerminalApp({ labStatus, onRefreshStatus }: TerminalAppProps) {
     'Connecting to isolated Kali lab shell...'
   );
 
+  const connectWebSocket = useCallback(async (forceSessionRefresh = false) => {
+    if (disposedRef.current || !termRef.current) return;
+
+    try {
+      wsRef.current?.close();
+    } catch {
+      // ignore close errors on stale socket
+    }
+
+    wsConnectedRef.current = false;
+    setWsState('connecting');
+    setStatusBanner('Connecting to isolated Kali lab shell...');
+
+    let token = getStoredSessionToken();
+    if (forceSessionRefresh || !token) {
+      try {
+        const res = await gameApiFetch('/api/game/session', { method: 'POST' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.token) {
+            setStoredSessionToken(data.token);
+            token = data.token;
+          }
+        }
+      } catch {
+        // continue with cookie auth fallback
+      }
+    }
+
+    if (disposedRef.current) return;
+
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${proto}//${window.location.host}/ws/terminal${
+      token ? `?token=${encodeURIComponent(token)}` : ''
+    }`;
+    const ws = new WebSocket(wsUrl);
+    wsRef.current = ws;
+
+    let everConnected = false;
+
+    ws.onmessage = (event) => {
+      const term = termRef.current;
+      if (!term) return;
+      try {
+        const msg = JSON.parse(String(event.data));
+        if (msg.type === 'status') {
+          if (msg.connected) {
+            everConnected = true;
+            retriedSessionRef.current = false;
+            wsConnectedRef.current = true;
+            setWsState('connected');
+            setStatusBanner(
+              msg.status?.mode === 'gateway-connected'
+                ? 'Docker Kali PTY Connected'
+                : 'Isolated Lab Shell Ready (~/Desktop/Investigation)'
+            );
+            term.focus();
+          } else {
+            wsConnectedRef.current = false;
+            setWsState('offline');
+            setStatusBanner(msg.status?.message || 'Shell disconnected');
+          }
+          return;
+        }
+        if (msg.type === 'output' && typeof msg.data === 'string') {
+          term.write(msg.data);
+        }
+      } catch {
+        term.write(String(event.data));
+      }
+    };
+
+    ws.onerror = () => {
+      if (wsRef.current !== ws) return;
+      wsConnectedRef.current = false;
+      setWsState('offline');
+      setStatusBanner('Unable to reach /ws/terminal');
+    };
+
+    ws.onclose = () => {
+      if (wsRef.current !== ws || disposedRef.current) return;
+      wsConnectedRef.current = false;
+      if (!everConnected && !retriedSessionRef.current) {
+        retriedSessionRef.current = true;
+        void connectWebSocket(true);
+        return;
+      }
+      setWsState('offline');
+      setStatusBanner('Shell disconnected — click Reconnect');
+    };
+  }, []);
+
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    disposedRef.current = false;
 
     const term = new Terminal({
       cursorBlink: true,
@@ -50,54 +150,11 @@ export function TerminalApp({ labStatus, onRefreshStatus }: TerminalAppProps) {
     }
     term.focus();
     termRef.current = term;
-
-    const token = getStoredSessionToken();
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${proto}//${window.location.host}/ws/terminal${
-      token ? `?token=${encodeURIComponent(token)}` : ''
-    }`;
-    const ws = new WebSocket(wsUrl);
-
-    ws.onmessage = (event) => {
-      try {
-        const msg = JSON.parse(String(event.data));
-        if (msg.type === 'status') {
-          if (msg.connected) {
-            wsConnectedRef.current = true;
-            setWsState('connected');
-            setStatusBanner(
-              msg.status?.mode === 'gateway-connected'
-                ? 'Docker Kali PTY Connected'
-                : 'Isolated Lab Shell Ready (~/Desktop/Investigation)'
-            );
-          } else {
-            wsConnectedRef.current = false;
-            setWsState('offline');
-            setStatusBanner(msg.status?.message || 'Shell disconnected');
-          }
-          return;
-        }
-        if (msg.type === 'output' && typeof msg.data === 'string') {
-          term.write(msg.data);
-        }
-      } catch {
-        term.write(String(event.data));
-      }
-    };
-
-    ws.onerror = () => {
-      wsConnectedRef.current = false;
-      setWsState('offline');
-      setStatusBanner('Unable to reach /ws/terminal');
-    };
-
-    ws.onclose = () => {
-      wsConnectedRef.current = false;
-      setWsState('offline');
-    };
+    fitRef.current = fit;
 
     const dataDisposable = term.onData((data) => {
-      if (ws.readyState === WebSocket.OPEN && wsConnectedRef.current) {
+      const ws = wsRef.current;
+      if (ws && ws.readyState === WebSocket.OPEN && wsConnectedRef.current) {
         ws.send(JSON.stringify({ type: 'input', data }));
       }
     });
@@ -105,7 +162,8 @@ export function TerminalApp({ labStatus, onRefreshStatus }: TerminalAppProps) {
     const observer = new ResizeObserver(() => {
       try {
         fit.fit();
-        if (ws.readyState === WebSocket.OPEN && wsConnectedRef.current) {
+        const ws = wsRef.current;
+        if (ws && ws.readyState === WebSocket.OPEN && wsConnectedRef.current) {
           ws.send(
             JSON.stringify({
               type: 'resize',
@@ -120,13 +178,32 @@ export function TerminalApp({ labStatus, onRefreshStatus }: TerminalAppProps) {
     });
     observer.observe(el);
 
+    void connectWebSocket(false);
+
     return () => {
+      disposedRef.current = true;
       observer.disconnect();
       dataDisposable.dispose();
-      ws.close();
+      try {
+        wsRef.current?.close();
+      } catch {
+        // ignore
+      }
+      wsRef.current = null;
       term.dispose();
+      termRef.current = null;
     };
-  }, []);
+  }, [connectWebSocket]);
+
+  const handleRecheck = () => {
+    onRefreshStatus();
+    if (wsState !== 'connected' || wsRef.current?.readyState !== WebSocket.OPEN) {
+      retriedSessionRef.current = false;
+      void connectWebSocket(true);
+    } else {
+      termRef.current?.focus();
+    }
+  };
 
   const modeLabel =
     labStatus?.mode === 'gateway-connected'
@@ -135,7 +212,8 @@ export function TerminalApp({ labStatus, onRefreshStatus }: TerminalAppProps) {
 
   return (
     <div
-      className="flex h-full flex-col bg-[#090d16] text-slate-200"
+      data-testid="terminal-app-root"
+      className="flex h-full select-text flex-col bg-[#090d16] text-slate-200"
       onClick={() => termRef.current?.focus()}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-[#0d1422] px-3 py-2 text-xs">
@@ -150,18 +228,25 @@ export function TerminalApp({ labStatus, onRefreshStatus }: TerminalAppProps) {
               wsState === 'connected' ? 'text-emerald-300' : 'text-amber-300'
             }
           >
-            {wsState === 'connected' ? modeLabel : 'Connecting...'}
+            {wsState === 'connected'
+              ? modeLabel
+              : wsState === 'offline'
+              ? 'Disconnected'
+              : 'Connecting...'}
           </span>
           <span className="hidden text-slate-400 sm:inline">· {statusBanner}</span>
         </div>
 
         <button
           type="button"
-          onClick={onRefreshStatus}
+          onClick={(e) => {
+            e.stopPropagation();
+            handleRecheck();
+          }}
           className="inline-flex cursor-pointer items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-[11px] text-slate-300 hover:border-sky-500"
         >
           <RefreshCw className="h-3 w-3" />
-          <span>Recheck</span>
+          <span>{wsState === 'offline' ? 'Reconnect' : 'Recheck'}</span>
         </button>
       </div>
 

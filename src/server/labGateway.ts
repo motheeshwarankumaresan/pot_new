@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import type http from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import { LabShellSession } from './labShell';
-import { verifySignedSessionToken } from './sessionStore';
+import { loadSession, verifySignedSessionToken } from './sessionStore';
 
 export interface LabInfrastructureStatus {
   mode: 'gateway-connected' | 'local-sandbox';
@@ -89,7 +89,7 @@ export function attachTerminalWebSocketServer(server: http.Server): void {
     const sid =
       verifySignedSessionToken(queryToken) || verifySignedSessionToken(cookieToken);
 
-    if (!sid) {
+    if (!sid || !loadSession(sid)) {
       socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
       socket.destroy();
       return;

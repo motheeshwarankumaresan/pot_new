@@ -123,8 +123,124 @@ test('LabShellSession executes confined workspace and target.lab commands safely
 
     // Path traversal & SSRF blocked
     assert.match(shell.executeCommand('cd ../../etc'), /escapes isolated/i);
+    assert.match(shell.executeCommand('cat /etc/passwd'), /outside ~\/Desktop\/Investigation/i);
     assert.match(shell.executeCommand('curl https://example.com'), /Out-of-scope target blocked/i);
     assert.match(shell.executeCommand('ping 8.8.8.8'), /scope policy blocked/i);
+  } finally {
+    fs.rmSync(sessionDir, { recursive: true, force: true });
+  }
+});
+
+test('LabShellSession handles cat, basic Linux commands, pipes, redirection, and chaining', () => {
+  const session = createSession();
+  const sessionDir = path.resolve(process.cwd(), '.data', 'sessions', session.id);
+
+  try {
+    const shell = new LabShellSession(session.id, () => {});
+
+    // pwd + full /home/student/... and ~/Desktop/Investigation/... paths with cat
+    assert.equal(shell.executeCommand('pwd'), '/home/student/Desktop/Investigation');
+    assert.match(
+      shell.executeCommand('cat /home/student/Desktop/Investigation/Case_001/manifest.txt'),
+      /CASE 001: THE MOTHEE FILES/
+    );
+    assert.match(
+      shell.executeCommand('cat ~/Desktop/Investigation/Case_001/topology_brief.txt'),
+      /172\.28\.0\.20/
+    );
+    assert.match(shell.executeCommand('cat ./Case_001/.hidden_route.log'), /bridge=lab_internal/);
+
+    // cat -n and multi-file cat and directory/missing error handling
+    const numbered = shell.executeCommand('cat -n Case_001/manifest.txt');
+    assert.match(numbered, /^\s+1\s+=== CASE 001/);
+    const multi = shell.executeCommand('cat Case_001/manifest.txt Case_001/topology_brief.txt');
+    assert.match(multi, /CASE 001/);
+    assert.match(multi, /Lab Network Topology Brief/);
+    assert.match(shell.executeCommand('cat Case_001'), /Is a directory/);
+    assert.match(shell.executeCommand('cat Case_001/missing.txt'), /No such file or directory/);
+
+    // cd into subdirectory updates bare ls, ls -la, find, grep, and bare cd returns to root
+    assert.match(shell.executeCommand('ls'), /Case_001\/.*Recovered_Files\//);
+    assert.equal(shell.executeCommand('cd Case_001/'), '');
+    const caseLs = shell.executeCommand('ls');
+    assert.match(caseLs, /manifest\.txt/);
+    assert.match(caseLs, /topology_brief\.txt/);
+    assert.doesNotMatch(caseLs, /Recovered_Files/);
+    assert.match(shell.executeCommand('ls -la'), /\.hidden_route\.log/);
+    assert.match(shell.executeCommand('cat manifest.txt'), /Authorized Scope Host: target\.lab/);
+    assert.match(shell.executeCommand('find'), /\.\/manifest\.txt/);
+    assert.equal(shell.executeCommand('cd ../Recovered_Files/'), '');
+    assert.match(shell.executeCommand('ls'), /node_checksum\.sha256/);
+    assert.match(shell.executeCommand('cat node_checksum\.sha256'), /SEAL_TOKEN=9f4a7c21b80e5d13/);
+    assert.equal(shell.executeCommand('cd'), '');
+    assert.equal(shell.executeCommand('pwd'), '/home/student/Desktop/Investigation');
+    assert.match(shell.executeCommand('ls'), /Case_001\//);
+
+    // && short-circuit and ; chaining
+    assert.match(shell.executeCommand('cd missing_dir && cat manifest.txt'), /No such file or directory/);
+    assert.equal(shell.executeCommand('pwd'), '/home/student/Desktop/Investigation');
+    assert.match(shell.executeCommand('cd Case_001 && cat manifest.txt'), /Authorized Scope Host: target\.lab/);
+    assert.equal(shell.executeCommand('pwd'), '/home/student/Desktop/Investigation/Case_001');
+    assert.equal(shell.executeCommand('cd -'), '/home/student/Desktop/Investigation');
+
+    // Pipes, head, tail, wc, grep, sort, uniq
+    assert.match(shell.executeCommand('cat Case_001/manifest.txt | grep Scope'), /Authorized Scope Host/);
+    assert.match(shell.executeCommand('head -n 2 Case_001/manifest.txt'), /Authorized Ethical/);
+    assert.match(shell.executeCommand('tail -n 1 Case_001/topology_brief.txt'), /8080\/tcp/);
+    assert.match(shell.executeCommand('cat Case_001/manifest.txt | wc -l'), /^\d+$/);
+
+    // File mutation: mkdir, touch, echo >, >>, cp/mv into dir, rm
+    assert.equal(shell.executeCommand('mkdir -p sandbox/sub'), '');
+    assert.equal(shell.executeCommand('echo "line one" > sandbox/note.txt'), '');
+    assert.equal(shell.executeCommand('echo "line two" >> sandbox/note.txt'), '');
+    assert.equal(shell.executeCommand('cat sandbox/note.txt'), 'line one\nline two');
+    assert.equal(shell.executeCommand('cp sandbox/note.txt sandbox/sub'), '');
+    assert.equal(shell.executeCommand('cat sandbox/sub/note.txt'), 'line one\nline two');
+    assert.equal(shell.executeCommand('mv sandbox/sub/note.txt sandbox/sub/moved.txt'), '');
+    assert.equal(shell.executeCommand('cat sandbox/sub/moved.txt'), 'line one\nline two');
+    assert.equal(shell.executeCommand('rm -rf sandbox'), '');
+    assert.match(shell.executeCommand('cat sandbox/note.txt'), /No such file or directory/);
+  } finally {
+    fs.rmSync(sessionDir, { recursive: true, force: true });
+  }
+});
+
+test('LabShellSession interactive handleInput supports cursor editing, history, tab, and CRLF paste', () => {
+  const session = createSession();
+  const sessionDir = path.resolve(process.cwd(), '.data', 'sessions', session.id);
+
+  try {
+    let output = '';
+    const shell = new LabShellSession(session.id, (chunk) => {
+      output += chunk;
+    });
+
+    // Type "cat Cas_001/manifest.txt", move left, insert 'e' to fix typo, press Enter
+    const cmdPrefix = 'cat Cas';
+    const cmdSuffix = '_001/manifest.txt';
+    shell.handleInput(cmdPrefix + cmdSuffix);
+    // Move left by cmdSuffix.length (17)
+    for (let i = 0; i < cmdSuffix.length; i++) {
+      shell.handleInput('\x1b[D');
+    }
+    shell.handleInput('e\r');
+    assert.match(output, /=== CASE 001: THE MOTHEE FILES ===/);
+
+    // CRLF paste should execute command once and emit exactly one trailing prompt
+    output = '';
+    shell.handleInput('pwd\r\n');
+    const promptMatches = output.match(/student@kali-lab/g) || [];
+    assert.equal(promptMatches.length, 1);
+    assert.match(output, /\/home\/student\/Desktop\/Investigation/);
+
+    // Up-arrow recalls previous command ('pwd') and Delete/Home/End work without CSI leaks
+    output = '';
+    shell.handleInput('\x1b[A\x1b[H\x1b[3~\x1b[F');
+    assert.ok(!output.includes('[A') && !output.includes('[H') && !output.includes('[3~'));
+    shell.handleInput('\x03'); // Ctrl+C clears line
+    output = '';
+    shell.handleInput('echo ok\r');
+    assert.match(output, /\r\nok\r\n/);
   } finally {
     fs.rmSync(sessionDir, { recursive: true, force: true });
   }

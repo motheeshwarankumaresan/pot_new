@@ -24,6 +24,15 @@ export interface ToolGroup {
   tools: string[];
 }
 
+const PROFILE_LINKS = {
+  linkedin: 'https://www.linkedin.com/in/motheeshwaran-kumaresan',
+  github: 'https://github.com/motheeshwarankumaresan',
+  tryhackme: 'https://tryhackme.com/p/motheeshwaranmottukumaresan',
+  hackthebox:
+    'https://profile.hackthebox.com/profile/019c8eb3-0e53-70a4-a18f-5cd4f659ce72?utm_medium=copy_url',
+  offsec: 'https://portal.offsec.com/public-profile/32ffd03f-59d2-4889-9a03-09022722afbe',
+} as const;
+
 export const CONTENT = {
   meta: {
     ownerName: 'Motheeshwaran Kumaresan',
@@ -44,18 +53,20 @@ export const CONTENT = {
     primaryVideo: '/assets/scene.mp4',
     fallbackVideo: '/assets/aistudio/gemini_generated_video_92c82769_f82b66b9.mp4',
     posterImage: '/assets/poster.jpg',
-    resumePdf: '/assets/aistudio/Motheeshwaran_b6059e8e.pdf',
+    resumePdf:
+      'https://drive.google.com/drive/folders/1KxRl8uXs94bweC4mVhC31bYSvolw7z7p?usp=sharing',
+    ambientAudio: '/assets/aistudio/alex-morgan-classical-royal-english-music-545533_772a6454.mp3',
   },
 
   links: {
     email: 'motheeshwaranmottukumaresan@gmail.com',
     phone: '+91 6381628820',
     phoneHref: 'tel:+916381628820',
-    linkedin: 'https://www.linkedin.com/in/your-handle',
-    github: 'https://github.com/your-handle',
-    tryhackme: 'https://tryhackme.com/p/your-handle',
-    hackthebox: 'https://app.hackthebox.com/profile/your-id',
-    offsec: 'https://portal.offsec.com/',
+    linkedin: PROFILE_LINKS.linkedin,
+    github: PROFILE_LINKS.github,
+    tryhackme: PROFILE_LINKS.tryhackme,
+    hackthebox: PROFILE_LINKS.hackthebox,
+    offsec: PROFILE_LINKS.offsec,
     ctfDriveFolder: 'https://drive.google.com/drive/folders/your-ctf-certificates',
   },
 
@@ -68,21 +79,21 @@ export const CONTENT = {
         id: 'tryhackme',
         label: 'Ongoing',
         text: 'TryHackMe: 14 rooms completed, 4 badges earned, Top 30% ranking.',
-        href: 'https://tryhackme.com/p/your-handle',
+        href: PROFILE_LINKS.tryhackme,
         linkLabel: 'TryHackMe profile',
       },
       {
         id: 'hackthebox',
         label: 'Ongoing',
         text: 'Hack The Box: Level 10, Beginner Track, Grade 2/3.',
-        href: 'https://app.hackthebox.com/profile/your-id',
+        href: PROFILE_LINKS.hackthebox,
         linkLabel: 'Hack The Box profile',
       },
       {
         id: 'offsec',
         label: 'Ongoing',
         text: 'OffSec PG Play: Level 3, practicing machine exploitation.',
-        href: 'https://portal.offsec.com/',
+        href: PROFILE_LINKS.offsec,
         linkLabel: 'OffSec profile',
       },
       {
@@ -123,8 +134,8 @@ export const CONTENT = {
   story: {
     title: 'Story',
     photo: {
-      src: '',
-      alt: 'Portrait of Motheeshwaran Kumaresan',
+      src: '/assets/aistudio/26219ffa-1ce3-42c1-8891-5b3eb9138005_fb3902a4.jpg',
+      alt: 'Illustrated portrait of Motheeshwaran in a cozy lofi workspace with laptop, black cat, and moonlit skyline',
       caption: 'Motheeshwaran Kumaresan · Tamil Nadu, India',
     },
     paragraphs: [

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { CONTENT, PanelTabId } from '../content';
 import { formatISTClock, getNextMediaStage, MediaStage } from '../utils/roomLogic';
 
@@ -6,8 +7,10 @@ interface RoomHeroProps {
   isPanelOpen: boolean;
   activeTab: PanelTabId;
   reducedMotion: boolean;
+  isMusicOn: boolean;
   onMediaReady: () => void;
   onOpenPanel: (tab: PanelTabId) => void;
+  onToggleMusic: () => void;
 }
 
 const NAV_ITEMS: ReadonlyArray<{ id: PanelTabId; label: string }> = [
@@ -22,8 +25,10 @@ export function RoomHero({
   isPanelOpen,
   activeTab,
   reducedMotion,
+  isMusicOn,
   onMediaReady,
   onOpenPanel,
+  onToggleMusic,
 }: RoomHeroProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [mediaStage, setMediaStage] = useState<MediaStage>('primary');
@@ -226,6 +231,26 @@ export function RoomHero({
             </div>
           )}
         </div>
+
+        <button
+          type="button"
+          onClick={onToggleMusic}
+          aria-pressed={isMusicOn}
+          aria-label={isMusicOn ? 'Turn background music off' : 'Turn background music on'}
+          data-testid="hero-music-toggle"
+          className={`mt-2.5 inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-md transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f08a4b] sm:min-h-[38px] sm:px-3 sm:text-xs ${
+            isMusicOn
+              ? 'border-[#f08a4b]/70 bg-[rgba(23,18,43,0.84)] text-[#f08a4b]'
+              : 'border-[#f4ead8]/20 bg-[rgba(23,18,43,0.72)] text-[#f4ead8]/90 hover:border-[#f08a4b]/60 hover:text-[#f08a4b]'
+          }`}
+        >
+          {isMusicOn ? (
+            <Volume2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <VolumeX className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          )}
+          <span>{isMusicOn ? 'Music On' : 'Music Off'}</span>
+        </button>
       </div>
 
       {/* Top-Right Unboxed Handwritten Greeting & Personal Note */}

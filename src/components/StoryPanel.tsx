@@ -23,7 +23,7 @@ export function StoryPanel() {
               alt={CONTENT.story.photo.alt}
               referrerPolicy="no-referrer"
               onError={() => setImgFailed(true)}
-              className="aspect-[4/3] w-full object-cover object-center"
+              className="aspect-[16/9] w-full object-cover object-center"
             />
           </div>
         ) : (

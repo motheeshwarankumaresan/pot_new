@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Volume2, VolumeX, X } from 'lucide-react';
 import { PanelTabId } from '../content';
 import { getPanelSurfaceTone, shouldDismissOnDrag } from '../utils/roomLogic';
 import { ContactPanel } from './ContactPanel';
@@ -13,8 +13,10 @@ interface PinboardPanelProps {
   activeTab: PanelTabId;
   scrollTrigger: number;
   reducedMotion: boolean;
+  isMusicOn: boolean;
   onClose: () => void;
   onSelectTab: (tab: PanelTabId) => void;
+  onToggleMusic: () => void;
 }
 
 const TABS: ReadonlyArray<{ id: PanelTabId; label: string }> = [
@@ -30,8 +32,10 @@ export function PinboardPanel({
   activeTab,
   scrollTrigger,
   reducedMotion,
+  isMusicOn,
   onClose,
   onSelectTab,
+  onToggleMusic,
 }: PinboardPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -195,7 +199,7 @@ export function PinboardPanel({
                     type="button"
                     aria-current={active ? 'page' : undefined}
                     onClick={() => onSelectTab(tab.id)}
-                    className={`min-h-[40px] cursor-pointer rounded-md px-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f08a4b] sm:min-h-[42px] sm:px-4 sm:text-sm ${
+                    className={`min-h-[40px] cursor-pointer rounded-md px-2 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f08a4b] sm:min-h-[42px] sm:px-4 sm:text-sm ${
                       active
                         ? isDusk
                           ? 'bg-[#2a1f4a] text-[#f08a4b]'
@@ -211,20 +215,46 @@ export function PinboardPanel({
               })}
             </nav>
 
-            <button
-              ref={closeButtonRef}
-              type="button"
-              aria-label="Close panel"
-              data-testid="close-pinboard"
-              onClick={onClose}
-              className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f08a4b] shrink-0 ${
-                isDusk
-                  ? 'border-[#f4ead8]/20 bg-[#2a1f4a] text-[#f4ead8] hover:border-[#f08a4b] hover:text-[#f08a4b]'
-                  : 'border-[#17122b]/18 bg-[#fbf3df] text-[#17122b] hover:border-[#f08a4b] hover:text-[#2a1f4a]'
-              }`}
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0 sm:gap-2">
+              <button
+                type="button"
+                onClick={onToggleMusic}
+                aria-pressed={isMusicOn}
+                aria-label={isMusicOn ? 'Turn background music off' : 'Turn background music on'}
+                data-testid="panel-music-toggle"
+                className={`flex h-10 w-10 cursor-pointer items-center justify-center gap-1.5 rounded-full border text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f08a4b] sm:h-11 sm:w-auto sm:px-3.5 ${
+                  isMusicOn
+                    ? isDusk
+                      ? 'border-[#f08a4b]/70 bg-[#2a1f4a] text-[#f08a4b]'
+                      : 'border-[#f08a4b] bg-[#17122b] text-[#f08a4b]'
+                    : isDusk
+                      ? 'border-[#f4ead8]/20 bg-[#2a1f4a] text-[#f4ead8] hover:border-[#f08a4b] hover:text-[#f08a4b]'
+                      : 'border-[#17122b]/18 bg-[#fbf3df] text-[#17122b] hover:border-[#f08a4b] hover:text-[#2a1f4a]'
+                }`}
+              >
+                {isMusicOn ? (
+                  <Volume2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <VolumeX className="h-4 w-4 shrink-0" aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">{isMusicOn ? 'Music On' : 'Music Off'}</span>
+              </button>
+
+              <button
+                ref={closeButtonRef}
+                type="button"
+                aria-label="Close panel"
+                data-testid="close-pinboard"
+                onClick={onClose}
+                className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f08a4b] sm:h-11 sm:w-11 ${
+                  isDusk
+                    ? 'border-[#f4ead8]/20 bg-[#2a1f4a] text-[#f4ead8] hover:border-[#f08a4b] hover:text-[#f08a4b]'
+                    : 'border-[#17122b]/18 bg-[#fbf3df] text-[#17122b] hover:border-[#f08a4b] hover:text-[#2a1f4a]'
+                }`}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </header>
         </div>
 
