@@ -130,13 +130,13 @@ export function MissionInfoApp({
   const issuedKeyForThisTask = issuedKeywordsByTask[activeTask.number];
 
   return (
-    <div className="grid h-full grid-cols-1 bg-[#0c121e] text-slate-200 md:grid-cols-[235px_1fr]">
-      {/* Task stepper */}
-      <aside className="max-h-44 overflow-y-auto border-b border-slate-800 bg-[#090e18] p-2.5 md:max-h-none md:border-r md:border-b-0">
-        <div className="px-2 pb-2 font-mono text-[11px] uppercase tracking-wider text-slate-400">
+    <div className="flex h-full min-h-0 flex-col bg-[#0c121e] text-slate-200 md:flex-row">
+      {/* Task stepper: compact horizontal pill strip on mobile, left sidebar on tablet/desktop */}
+      <aside className="shrink-0 border-b border-slate-800 bg-[#090e18] p-2 md:w-[235px] md:overflow-y-auto md:border-r md:border-b-0 md:p-2.5">
+        <div className="hidden px-2 pb-2 font-mono text-[11px] uppercase tracking-wider text-slate-400 md:block">
           10-Task Investigation
         </div>
-        <div className="space-y-1">
+        <div className="flex flex-row gap-1.5 overflow-x-auto pb-0.5 md:flex-col md:gap-0 md:space-y-1 md:overflow-x-visible md:pb-0">
           {tasks.map((task) => {
             const done = session.completedTasks.includes(task.number);
             const open = task.number <= session.unlockedUpTo;
@@ -150,7 +150,7 @@ export function MissionInfoApp({
                   setSelectedTaskNum(task.number);
                   setFeedback(null);
                 }}
-                className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded px-2.5 py-2 text-left font-mono text-xs transition-colors ${
+                className={`flex max-w-[165px] shrink-0 cursor-pointer items-center justify-between gap-2 rounded px-2.5 py-2 text-left font-mono text-xs transition-colors md:w-full md:max-w-none ${
                   current
                     ? 'bg-sky-500/20 text-sky-200'
                     : 'hover:bg-slate-800/70 text-slate-300'
@@ -173,7 +173,7 @@ export function MissionInfoApp({
       </aside>
 
       {/* Task detail panel */}
-      <div className="min-h-0 overflow-y-auto p-4">
+      <div className="min-h-0 flex-1 overflow-y-auto p-3.5 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="font-mono text-[11px] uppercase tracking-wider text-sky-400">

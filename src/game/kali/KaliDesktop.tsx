@@ -16,6 +16,7 @@ import {
   Terminal as TermIcon,
   X,
 } from 'lucide-react';
+import { computeKaliWindowRect } from '../../utils/roomLogic';
 import { BrowserApp } from './apps/BrowserApp';
 import { EvidenceBoardApp } from './apps/EvidenceBoardApp';
 import { FileManagerApp } from './apps/FileManagerApp';
@@ -85,6 +86,22 @@ export function KaliDesktop({ onExitGame }: KaliDesktopProps) {
     text: 'Workstation online. Open Mission Info and inspect Case_001 inside File Manager.',
   });
   const [clockText, setClockText] = useState('');
+  const [viewport, setViewport] = useState(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1440,
+    h: typeof window !== 'undefined' ? window.innerHeight : 900,
+  }));
+
+  useEffect(() => {
+    const updateViewport = () => {
+      setViewport({ w: window.innerWidth, h: window.innerHeight });
+    };
+    window.addEventListener('resize', updateViewport);
+    window.addEventListener('orientationchange', updateViewport);
+    return () => {
+      window.removeEventListener('resize', updateViewport);
+      window.removeEventListener('orientationchange', updateViewport);
+    };
+  }, []);
 
   const [windows, setWindows] = useState<DesktopWindow[]>([
     {
@@ -278,18 +295,18 @@ export function KaliDesktop({ onExitGame }: KaliDesktopProps) {
       }}
     >
       {/* Top Panel / Taskbar */}
-      <header className="relative z-40 flex h-10 shrink-0 items-center justify-between border-b border-slate-800/90 bg-[#080f1c]/95 px-2.5 text-xs">
-        <div className="flex items-center gap-2 overflow-x-auto">
+      <header className="relative z-40 flex h-10 shrink-0 items-center justify-between gap-2 border-b border-slate-800/90 bg-[#080f1c]/95 px-2 text-xs sm:px-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             data-testid="kali-apps-menu-btn"
             onClick={() => setShowAppMenu((m) => !m)}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded bg-sky-600/20 px-2.5 py-1 font-mono text-xs font-semibold text-sky-300 hover:bg-sky-600/35"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded bg-sky-600/20 px-2 py-1 font-mono text-[11px] font-semibold text-sky-300 hover:bg-sky-600/35 sm:px-2.5 sm:text-xs"
           >
             <span>Applications</span>
           </button>
 
-          <div className="flex items-center gap-1 overflow-x-auto">
+          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
             {windows.map((w) => (
               <button
                 key={w.id}
@@ -297,7 +314,7 @@ export function KaliDesktop({ onExitGame }: KaliDesktopProps) {
                 onClick={() =>
                   w.minimized ? openOrFocusApp(w.id) : toggleMinimize(w.id)
                 }
-                className={`max-w-[150px] shrink-0 cursor-pointer truncate rounded px-2 py-1 font-mono text-[11px] ${
+                className={`max-w-[120px] shrink-0 cursor-pointer truncate rounded px-2 py-1 font-mono text-[11px] sm:max-w-[150px] ${
                   w.minimized
                     ? 'bg-slate-900 text-slate-400'
                     : 'bg-slate-800 text-sky-200 border border-sky-500/30'
@@ -309,14 +326,15 @@ export function KaliDesktop({ onExitGame }: KaliDesktopProps) {
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5 font-mono text-[11px]">
+        <div className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] sm:gap-2.5">
           {session && (
-            <span className="hidden rounded bg-slate-800 px-2 py-0.5 text-emerald-300 sm:inline">
-              {session.completedTasks.length}/10 Tasks
+            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-emerald-300 sm:px-2 sm:text-[11px]">
+              {session.completedTasks.length}/10
+              <span className="hidden sm:inline"> Tasks</span>
             </span>
           )}
           <span
-            className={`hidden rounded px-2 py-0.5 md:inline ${
+            className={`hidden rounded px-2 py-0.5 lg:inline ${
               labStatus?.mode === 'gateway-connected'
                 ? 'bg-emerald-500/15 text-emerald-300'
                 : 'bg-sky-500/15 text-sky-300'
@@ -326,21 +344,22 @@ export function KaliDesktop({ onExitGame }: KaliDesktopProps) {
               ? 'Docker PTY'
               : 'Lab Shell Ready'}
           </span>
-          <span className="hidden text-slate-300 sm:inline">{clockText} IST</span>
+          <span className="hidden text-slate-300 lg:inline">{clockText} IST</span>
           <button
             type="button"
             data-testid="kali-exit-game-btn"
             onClick={onExitGame}
-            className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#f08a4b]/50 px-2 py-1 text-[#f08a4b] hover:bg-[#f08a4b] hover:text-[#14100c]"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded border border-[#f08a4b]/50 px-2 py-1 text-[#f08a4b] hover:bg-[#f08a4b] hover:text-[#14100c]"
           >
             <LogOut className="h-3 w-3" />
-            <span>Exit Game</span>
+            <span className="hidden sm:inline">Exit Game</span>
+            <span className="sm:hidden">Exit</span>
           </button>
         </div>
 
         {/* Applications Dropdown */}
         {showAppMenu && (
-          <div className="absolute top-10 left-2 z-50 w-60 rounded-md border border-slate-700 bg-[#0b1322] p-1.5 shadow-2xl">
+          <div className="absolute top-10 left-2 z-50 max-h-[calc(100dvh-52px)] w-60 overflow-y-auto rounded-md border border-slate-700 bg-[#0b1322] p-1.5 shadow-2xl">
             {APP_CATALOG.map((app) => {
               const Icon = app.icon;
               return (
@@ -350,7 +369,7 @@ export function KaliDesktop({ onExitGame }: KaliDesktopProps) {
                   onClick={() => openOrFocusApp(app.id)}
                   className="flex w-full cursor-pointer items-center gap-2.5 rounded px-2.5 py-2 text-left font-mono text-xs text-slate-200 hover:bg-slate-800"
                 >
-                  <Icon className={`h-4 w-4 ${app.accent}`} />
+                  <Icon className={`h-4 w-4 shrink-0 ${app.accent}`} />
                   <span>{app.label}</span>
                 </button>
               );
@@ -358,6 +377,37 @@ export function KaliDesktop({ onExitGame }: KaliDesktopProps) {
           </div>
         )}
       </header>
+
+      {/* Alex & Maya Notification Toast: in-flow strip below taskbar on mobile/tablet so nothing is covered; floating bottom-right on desktop */}
+      {toast && (
+        <div
+          data-testid="kali-toast"
+          className="shrink-0 border-b border-sky-500/35 bg-[#0b1322]/95 px-3 py-2 shadow-lg lg:fixed lg:right-3 lg:bottom-3 lg:z-50 lg:max-w-xs lg:rounded-lg lg:border lg:p-3 lg:shadow-xl"
+        >
+          <div className="flex items-start justify-between gap-2 font-mono text-xs">
+            <div className="min-w-0">
+              <span
+                className={
+                  toast.speaker === 'Alex'
+                    ? 'font-semibold text-sky-300'
+                    : 'font-semibold text-amber-300'
+                }
+              >
+                {toast.speaker}:
+              </span>{' '}
+              <span className="text-slate-200">{toast.text}</span>
+            </div>
+            <button
+              type="button"
+              aria-label="Dismiss notification"
+              onClick={() => setToast(null)}
+              className="shrink-0 cursor-pointer rounded p-0.5 text-slate-400 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Desktop Canvas & Icon Grid + Windows */}
       <div
@@ -378,27 +428,29 @@ export function KaliDesktop({ onExitGame }: KaliDesktopProps) {
           </div>
         </div>
 
-        {/* Desktop Icons */}
-        <div className="relative z-10 grid max-w-[230px] grid-cols-2 gap-2 p-3 sm:p-4">
-          {APP_CATALOG.map((app) => {
-            const Icon = app.icon;
-            return (
-              <button
-                key={app.id}
-                type="button"
-                data-testid={`desktop-icon-${app.id}`}
-                onClick={() => openOrFocusApp(app.id)}
-                className="flex cursor-pointer flex-col items-center gap-1.5 rounded-md p-2 text-center transition-colors hover:bg-sky-500/15 focus-visible:outline-2 focus-visible:outline-sky-400"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-700/80 bg-[#0c1628]/90 shadow">
-                  <Icon className={`h-5 w-5 ${app.accent}`} />
-                </div>
-                <span className="font-mono text-[11px] leading-tight text-slate-200 drop-shadow">
-                  {app.label}
-                </span>
-              </button>
-            );
-          })}
+        {/* Desktop Icons (scrollable grid on mobile/tablet, 2-col left rail on desktop) */}
+        <div className="relative z-10 h-full overflow-y-auto p-3 sm:p-4 lg:max-w-[230px]">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-2">
+            {APP_CATALOG.map((app) => {
+              const Icon = app.icon;
+              return (
+                <button
+                  key={app.id}
+                  type="button"
+                  data-testid={`desktop-icon-${app.id}`}
+                  onClick={() => openOrFocusApp(app.id)}
+                  className="flex cursor-pointer flex-col items-center gap-1.5 rounded-md p-2 text-center transition-colors hover:bg-sky-500/15 focus-visible:outline-2 focus-visible:outline-sky-400"
+                >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-700/80 bg-[#0c1628]/90 shadow">
+                    <Icon className={`h-5 w-5 ${app.accent}`} />
+                  </div>
+                  <span className="font-mono text-[11px] leading-tight text-slate-200 drop-shadow">
+                    {app.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Open Windows */}
@@ -406,9 +458,7 @@ export function KaliDesktop({ onExitGame }: KaliDesktopProps) {
           windows
             .filter((w) => !w.minimized)
             .map((win) => {
-              const isNarrow =
-                typeof window !== 'undefined' && window.innerWidth < 768;
-              const full = win.maximized || isNarrow;
+              const rect = computeKaliWindowRect(win, viewport);
 
               return (
                 <div
@@ -416,28 +466,28 @@ export function KaliDesktop({ onExitGame }: KaliDesktopProps) {
                   data-testid={`window-${win.id}`}
                   onPointerDown={() => focusWindow(win.id)}
                   style={
-                    full
-                      ? {
-                          left: 8,
-                          top: 8,
-                          width: 'calc(100% - 16px)',
-                          height: 'calc(100% - 16px)',
-                          zIndex: win.zIndex,
-                        }
+                    rect.full
+                      ? { zIndex: win.zIndex }
                       : {
-                          left: win.x,
-                          top: win.y,
-                          width: Math.min(win.width, window.innerWidth - 24),
-                          height: Math.min(win.height, window.innerHeight - 72),
+                          left: rect.left,
+                          top: rect.top,
+                          width: rect.width,
+                          height: rect.height,
                           zIndex: win.zIndex,
                         }
                   }
-                  className="absolute flex flex-col overflow-hidden rounded-lg border border-slate-700/90 bg-[#0c121e] shadow-2xl"
+                  className={`absolute flex flex-col overflow-hidden rounded-lg border border-slate-700/90 bg-[#0c121e] shadow-2xl ${
+                    rect.full ? 'inset-1.5' : ''
+                  }`}
                 >
                   {/* Title Bar */}
                   <div
-                    onPointerDown={(e) => startDraggingWindow(win.id, e)}
-                    className="flex h-8 shrink-0 cursor-move items-center justify-between border-b border-slate-800 bg-[#131c2e] px-3"
+                    onPointerDown={(e) => {
+                      if (!rect.full) startDraggingWindow(win.id, e);
+                    }}
+                    className={`flex h-8 shrink-0 items-center justify-between border-b border-slate-800 bg-[#131c2e] px-3 ${
+                      rect.full ? '' : 'cursor-move'
+                    }`}
                   >
                     <span className="truncate font-mono text-xs font-medium text-slate-200">
                       {win.title}
@@ -455,7 +505,7 @@ export function KaliDesktop({ onExitGame }: KaliDesktopProps) {
                         type="button"
                         aria-label="Maximize"
                         onClick={() => toggleMaximize(win.id)}
-                        className="hidden cursor-pointer rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white sm:inline-flex"
+                        className="hidden cursor-pointer rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white lg:inline-flex"
                       >
                         {win.maximized ? (
                           <Minimize2 className="h-3 w-3" />
@@ -531,32 +581,6 @@ export function KaliDesktop({ onExitGame }: KaliDesktopProps) {
               );
             })}
 
-        {/* Alex & Maya Notification Toast */}
-        {toast && (
-          <div className="fixed right-3 bottom-3 z-50 max-w-xs rounded-lg border border-sky-500/40 bg-[#0b1322]/95 p-3 shadow-xl">
-            <div className="flex items-start justify-between gap-2 font-mono text-xs">
-              <div>
-                <span
-                  className={
-                    toast.speaker === 'Alex'
-                      ? 'font-semibold text-sky-300'
-                      : 'font-semibold text-amber-300'
-                  }
-                >
-                  {toast.speaker}:
-                </span>{' '}
-                <span className="text-slate-200">{toast.text}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setToast(null)}
-                className="cursor-pointer text-slate-500 hover:text-white"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Identity Reveal Finale Overlay */}

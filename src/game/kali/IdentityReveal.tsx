@@ -46,9 +46,9 @@ export function IdentityReveal({
   return (
     <div
       data-testid="identity-reveal-overlay"
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#060913]/95 p-4 text-slate-100"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#060913]/95 p-3 sm:p-4 text-slate-100"
     >
-      <div className="w-full max-w-2xl rounded-xl border border-sky-500/40 bg-[#0b1324] p-6 shadow-2xl sm:p-8">
+      <div className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-sky-500/40 bg-[#0b1324] p-5 shadow-2xl sm:p-8">
         <div className="inline-flex items-center gap-2 rounded bg-emerald-500/15 px-3 py-1 font-mono text-xs font-semibold text-emerald-300">
           <ShieldCheck className="h-4 w-4" />
           <span>INVESTIGATION COMPLETE · 10 / 10 VERIFIED</span>

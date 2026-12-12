@@ -99,7 +99,7 @@ export function BrowserApp() {
           <RotateCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
         </button>
 
-        <div className="flex min-w-[200px] flex-1 items-center gap-2 rounded border border-slate-700 bg-[#090d16] px-2.5 py-1.5 font-mono text-xs">
+        <div className="flex min-w-[140px] flex-1 items-center gap-2 rounded border border-slate-700 bg-[#090d16] px-2.5 py-1.5 font-mono text-xs">
           <Globe className="h-3.5 w-3.5 shrink-0 text-sky-400" />
           <input
             type="text"
@@ -177,14 +177,14 @@ export function BrowserApp() {
             placeholder="Header Name"
             value={customHeaderKey}
             onChange={(e) => setCustomHeaderKey(e.target.value)}
-            className="w-40 rounded border border-slate-700 bg-[#090d16] px-2 py-1 text-slate-100"
+            className="w-full rounded border border-slate-700 bg-[#090d16] px-2 py-1 text-slate-100 sm:w-40"
           />
           <input
             type="text"
             placeholder="Header Value"
             value={customHeaderVal}
             onChange={(e) => setCustomHeaderVal(e.target.value)}
-            className="w-40 rounded border border-slate-700 bg-[#090d16] px-2 py-1 text-slate-100"
+            className="w-full rounded border border-slate-700 bg-[#090d16] px-2 py-1 text-slate-100 sm:w-40"
           />
           <button
             type="button"

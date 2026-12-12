@@ -131,7 +131,7 @@ export function TerminalApp({ labStatus, onRefreshStatus }: TerminalAppProps) {
     const term = new Terminal({
       cursorBlink: true,
       fontFamily: '"JetBrains Mono", monospace',
-      fontSize: 13,
+      fontSize: typeof window !== 'undefined' && window.innerWidth < 640 ? 11 : 13,
       theme: {
         background: '#090d16',
         foreground: '#e2e8f0',
@@ -205,6 +205,14 @@ export function TerminalApp({ labStatus, onRefreshStatus }: TerminalAppProps) {
     }
   };
 
+  const sendTerminalSequence = (seq: string) => {
+    const ws = wsRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN && wsConnectedRef.current) {
+      ws.send(JSON.stringify({ type: 'input', data: seq }));
+      termRef.current?.focus();
+    }
+  };
+
   const modeLabel =
     labStatus?.mode === 'gateway-connected'
       ? 'Docker PTY Online'
@@ -251,6 +259,30 @@ export function TerminalApp({ labStatus, onRefreshStatus }: TerminalAppProps) {
       </div>
 
       <div ref={containerRef} className="min-h-0 flex-1 p-2" />
+
+      {/* Mobile & Tablet Touch Quick-Key Strip (hidden on desktop) */}
+      <div
+        className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-t border-slate-800 bg-[#0d1422] px-2 py-1.5 font-mono text-[11px] lg:hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {[
+          { label: 'Tab', seq: '\t' },
+          { label: '↑', seq: '\x1b[A' },
+          { label: '↓', seq: '\x1b[B' },
+          { label: 'Ctrl+C', seq: '\x03' },
+          { label: 'ls -la', seq: 'ls -la\r' },
+          { label: 'clear', seq: 'clear\r' },
+        ].map((item) => (
+          <button
+            key={item.label}
+            type="button"
+            onClick={() => sendTerminalSequence(item.seq)}
+            className="shrink-0 cursor-pointer rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-200 active:bg-sky-600 active:text-white"
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
+import { RotateCw, Volume2, VolumeX, X } from 'lucide-react';
 import { CONTENT, PanelTabId } from '../content';
+import { useMobilePortraitPrompt } from '../hooks/useMobilePortraitPrompt';
 import { formatISTClock, getNextMediaStage, MediaStage } from '../utils/roomLogic';
 
 interface RoomHeroProps {
@@ -34,6 +35,7 @@ export function RoomHero({
   const [mediaStage, setMediaStage] = useState<MediaStage>('primary');
   const [posterAvailable, setPosterAvailable] = useState(false);
   const [clock, setClock] = useState(() => formatISTClock(new Date()));
+  const { showRotatePrompt, dismissRotatePrompt } = useMobilePortraitPrompt();
 
   useEffect(() => {
     const updateClock = () => setClock(formatISTClock(new Date()));
@@ -265,6 +267,28 @@ export function RoomHero({
           {CONTENT.meta.heroQuote}
         </p>
       </div>
+
+      {/* Subtle Mobile Portrait Rotate Tip (hidden on tablet/desktop & landscape) */}
+      {showRotatePrompt && !isPanelOpen && (
+        <div
+          data-testid="hero-rotate-prompt"
+          className="fixed inset-x-0 z-20 flex justify-center px-4 pointer-events-none"
+          style={{ bottom: 'calc(4.6rem + env(safe-area-inset-bottom))' }}
+        >
+          <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-[#f08a4b]/40 bg-[rgba(23,18,43,0.88)] px-3 py-1.5 text-[11px] font-medium text-[#f4ead8] shadow-lg backdrop-blur-md">
+            <RotateCw className="h-3.5 w-3.5 shrink-0 text-[#f08a4b]" aria-hidden="true" />
+            <span>Rotate mobile for landscape view</span>
+            <button
+              type="button"
+              onClick={dismissRotatePrompt}
+              aria-label="Dismiss rotate message"
+              className="ml-0.5 cursor-pointer rounded-full p-0.5 text-[#f4ead8]/70 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Bottom-Center Floating Pill Navigation */}
       <div

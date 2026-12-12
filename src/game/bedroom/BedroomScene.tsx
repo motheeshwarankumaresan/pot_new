@@ -1,7 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { LogOut, Monitor, Pause, Play, Power, RotateCcw } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  LogOut,
+  Monitor,
+  Pause,
+  Play,
+  Power,
+  RotateCcw,
+} from 'lucide-react';
+import { getBedroomCameraFov } from '../../utils/roomLogic';
 import { buildBedroomScene, BedroomSceneRig } from './models';
 import {
   BEDROOM_COLLIDERS,
@@ -40,6 +52,7 @@ export function BedroomScene({ onEnterDesktop, onExitGame }: BedroomSceneProps) 
   const isPausedRef = useRef(false);
   const bootStartRef = useRef<number>(0);
   const enterTriggeredRef = useRef(false);
+  const touchMoveRef = useRef({ f: 0, r: 0 });
   const onEnterDesktopRef = useRef(onEnterDesktop);
 
   useEffect(() => {
@@ -150,7 +163,12 @@ export function BedroomScene({ onEnterDesktop, onExitGame }: BedroomSceneProps) 
     scene.environment = envTarget.texture;
     scene.environmentIntensity = 0.25;
 
-    const camera = new THREE.PerspectiveCamera(58, width / height, 0.05, 30);
+    const camera = new THREE.PerspectiveCamera(
+      getBedroomCameraFov(width, height),
+      width / height,
+      0.05,
+      30
+    );
 
     // Night-time room lighting: cool moonlight hemisphere + warm desk lamp key + soft fill
     const hemiLight = new THREE.HemisphereLight(0x7c8ad8, 0x1a1329, 0.72);
@@ -188,6 +206,7 @@ export function BedroomScene({ onEnterDesktop, onExitGame }: BedroomSceneProps) 
       if (!container) return;
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
+      camera.fov = getBedroomCameraFov(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -356,8 +375,8 @@ export function BedroomScene({ onEnterDesktop, onExitGame }: BedroomSceneProps) 
 
       if (!isPausedRef.current && curStage === 'roaming') {
         const speed = 2.05;
-        let moveF = 0;
-        let moveR = 0;
+        let moveF = touchMoveRef.current.f;
+        let moveR = touchMoveRef.current.r;
         if (keys.has('KeyW') || keys.has('ArrowUp')) moveF += 1;
         if (keys.has('KeyS') || keys.has('ArrowDown')) moveF -= 1;
         if (keys.has('KeyD') || keys.has('ArrowRight')) moveR += 1;
@@ -535,69 +554,159 @@ export function BedroomScene({ onEnterDesktop, onExitGame }: BedroomSceneProps) 
       {/* Isolated WebGL canvas mount point */}
       <div
         ref={mountRef}
-        className={`h-full w-full ${hoverTarget ? 'cursor-pointer' : 'cursor-grab'}`}
+        className={`h-full w-full touch-none ${hoverTarget ? 'cursor-pointer' : 'cursor-grab'}`}
       />
 
       {/* Minimal top-left title & instructions */}
-      <div className="pointer-events-none fixed top-4 left-4 z-10 flex flex-col gap-1">
-        <div className="font-mono text-xs tracking-[0.22em] text-[#f08a4b] uppercase">
+      <div className="pointer-events-none fixed top-3 left-3 z-10 flex flex-col gap-0.5 sm:top-4 sm:left-4 sm:gap-1">
+        <div className="font-mono text-[11px] tracking-[0.2em] text-[#f08a4b] uppercase sm:text-xs sm:tracking-[0.22em]">
           THE MOTHEE FILES
         </div>
-        <div className="text-xs text-[#f4ead8]/75">
+        <div className="hidden text-xs text-[#f4ead8]/75 sm:block">
           Tiruchengode Study · Night Session
         </div>
       </div>
 
       {/* Top-right Pause & Exit Game buttons (no backdrop-blur over WebGL) */}
-      <div className="fixed top-4 right-4 z-20 flex items-center gap-2">
+      <div className="fixed top-3 right-3 z-20 flex items-center gap-1.5 sm:top-4 sm:right-4 sm:gap-2">
         <button
           type="button"
           onClick={() => setIsPaused((p) => !p)}
-          className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-md border border-[#f4ead8]/20 bg-[#141022]/90 px-3 text-xs font-medium text-[#f4ead8] hover:border-[#f08a4b]"
+          className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#f4ead8]/20 bg-[#141022]/90 px-2.5 text-xs font-medium text-[#f4ead8] hover:border-[#f08a4b] sm:min-h-[38px] sm:px-3"
         >
           <Pause className="h-3.5 w-3.5" />
-          <span>Controls</span>
+          <span className="hidden sm:inline">Controls</span>
         </button>
         <button
           type="button"
           data-testid="exit-game-btn"
           onClick={onExitGame}
-          className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-md border border-[#f08a4b]/50 bg-[#141022]/90 px-3 text-xs font-medium text-[#f08a4b] hover:bg-[#f08a4b] hover:text-[#14100c]"
+          className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#f08a4b]/50 bg-[#141022]/90 px-2.5 text-xs font-medium text-[#f08a4b] hover:bg-[#f08a4b] hover:text-[#14100c] sm:min-h-[38px] sm:px-3"
         >
           <LogOut className="h-3.5 w-3.5" />
           <span>Exit Game</span>
         </button>
       </div>
 
-      {/* Roaming Prompt & Mobile/Fallback Move/Interact controls */}
+      {/* Roaming Prompt & Mobile/Tablet Touch Walk Controls */}
       {stage === 'roaming' && !isPaused && (
-        <div className="fixed inset-x-0 bottom-6 z-10 flex flex-col items-center gap-3 px-4 pointer-events-none">
-          {nearDesk ? (
+        <>
+          {/* Mobile & Tablet Touch D-Pad (bottom-left) */}
+          <div
+            aria-label="Touch movement pad"
+            className="fixed bottom-4 left-3 z-20 grid grid-cols-3 gap-1.5 lg:hidden"
+          >
+            <div />
             <button
               type="button"
-              data-testid="interact-laptop-btn"
-              onClick={handleInteractDesk}
-              className="pointer-events-auto inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md border border-[#f08a4b] bg-[#141022]/95 px-5 py-2.5 font-mono text-sm font-medium text-[#f4ead8] shadow-lg hover:bg-[#f08a4b] hover:text-[#14100c]"
+              aria-label="Move forward"
+              onPointerDown={() => {
+                touchMoveRef.current.f = 1;
+              }}
+              onPointerUp={() => {
+                touchMoveRef.current.f = 0;
+              }}
+              onPointerCancel={() => {
+                touchMoveRef.current.f = 0;
+              }}
+              onPointerLeave={() => {
+                touchMoveRef.current.f = 0;
+              }}
+              className="flex h-10 w-10 touch-none items-center justify-center rounded-md border border-[#f4ead8]/25 bg-[#141022]/85 text-[#f4ead8] active:bg-[#f08a4b] active:text-[#14100c]"
             >
-              <Monitor className="h-4 w-4 text-[#f08a4b]" />
-              <span>Press E to interact with laptop</span>
+              <ArrowUp className="h-4 w-4" />
             </button>
-          ) : (
-            <div className="flex flex-col items-center gap-2">
-              <div className="rounded-md border border-[#f4ead8]/15 bg-[#141022]/90 px-4 py-2 font-mono text-xs text-[#f4ead8]/85">
-                Walk to the desk (<span className="text-[#f08a4b]">WASD</span> / Arrows) · Drag to look · <span className="text-[#f08a4b]">ESC</span> menu
-              </div>
+            <div />
+            <button
+              type="button"
+              aria-label="Move left"
+              onPointerDown={() => {
+                touchMoveRef.current.r = -1;
+              }}
+              onPointerUp={() => {
+                touchMoveRef.current.r = 0;
+              }}
+              onPointerCancel={() => {
+                touchMoveRef.current.r = 0;
+              }}
+              onPointerLeave={() => {
+                touchMoveRef.current.r = 0;
+              }}
+              className="flex h-10 w-10 touch-none items-center justify-center rounded-md border border-[#f4ead8]/25 bg-[#141022]/85 text-[#f4ead8] active:bg-[#f08a4b] active:text-[#14100c]"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="Move backward"
+              onPointerDown={() => {
+                touchMoveRef.current.f = -1;
+              }}
+              onPointerUp={() => {
+                touchMoveRef.current.f = 0;
+              }}
+              onPointerCancel={() => {
+                touchMoveRef.current.f = 0;
+              }}
+              onPointerLeave={() => {
+                touchMoveRef.current.f = 0;
+              }}
+              className="flex h-10 w-10 touch-none items-center justify-center rounded-md border border-[#f4ead8]/25 bg-[#141022]/85 text-[#f4ead8] active:bg-[#f08a4b] active:text-[#14100c]"
+            >
+              <ArrowDown className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="Move right"
+              onPointerDown={() => {
+                touchMoveRef.current.r = 1;
+              }}
+              onPointerUp={() => {
+                touchMoveRef.current.r = 0;
+              }}
+              onPointerCancel={() => {
+                touchMoveRef.current.r = 0;
+              }}
+              onPointerLeave={() => {
+                touchMoveRef.current.r = 0;
+              }}
+              className="flex h-10 w-10 touch-none items-center justify-center rounded-md border border-[#f4ead8]/25 bg-[#141022]/85 text-[#f4ead8] active:bg-[#f08a4b] active:text-[#14100c]"
+            >
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="pointer-events-none fixed right-3 bottom-4 z-10 flex flex-col items-end gap-2 lg:inset-x-0 lg:bottom-6 lg:items-center lg:gap-3 lg:px-4">
+            {nearDesk ? (
               <button
                 type="button"
-                data-testid="walk-to-desk-btn"
+                data-testid="interact-laptop-btn"
                 onClick={handleInteractDesk}
-                className="pointer-events-auto cursor-pointer rounded-md border border-[#f4ead8]/20 bg-[#141022]/90 px-3.5 py-1.5 font-mono text-xs text-[#6fd6d0] hover:border-[#6fd6d0]"
+                className="pointer-events-auto inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md border border-[#f08a4b] bg-[#141022]/95 px-4 py-2 font-mono text-xs font-medium text-[#f4ead8] shadow-lg hover:bg-[#f08a4b] hover:text-[#14100c] sm:px-5 sm:py-2.5 sm:text-sm"
               >
-                Approach Desk
+                <Monitor className="h-4 w-4 text-[#f08a4b]" />
+                <span>Interact with laptop</span>
               </button>
-            </div>
-          )}
-        </div>
+            ) : (
+              <div className="flex flex-col items-end gap-2 lg:items-center">
+                <div className="hidden rounded-md border border-[#f4ead8]/15 bg-[#141022]/90 px-4 py-2 font-mono text-xs text-[#f4ead8]/85 lg:block">
+                  Walk to the desk (<span className="text-[#f08a4b]">WASD</span> / Arrows) · Drag to look · <span className="text-[#f08a4b]">ESC</span> menu
+                </div>
+                <div className="rounded-md border border-[#f4ead8]/15 bg-[#141022]/90 px-2.5 py-1 font-mono text-[10px] text-[#f4ead8]/80 lg:hidden">
+                  Drag to look · Tap pads to walk
+                </div>
+                <button
+                  type="button"
+                  data-testid="walk-to-desk-btn"
+                  onClick={handleInteractDesk}
+                  className="pointer-events-auto min-h-[40px] cursor-pointer rounded-md border border-[#f4ead8]/25 bg-[#141022]/95 px-3.5 py-1.5 font-mono text-xs text-[#6fd6d0] hover:border-[#6fd6d0]"
+                >
+                  Approach Desk
+                </button>
+              </div>
+            )}
+          </div>
+        </>
       )}
 
       {/* Desk Interaction A: Open Lid */}

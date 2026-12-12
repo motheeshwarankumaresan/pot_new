@@ -73,10 +73,10 @@ export function TextEditorApp({ initialPath }: TextEditorAppProps) {
   return (
     <div className="flex h-full flex-col bg-[#0c121e] text-slate-200">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-[#11192a] px-3 py-2 text-xs">
-        <div className="flex items-center gap-2 font-mono">
-          <FileCode className="h-3.5 w-3.5 text-sky-400" />
-          <span className="text-sky-300">~/Desktop/Investigation/{filePath}</span>
-          {dirty && <span className="text-amber-400">*</span>}
+        <div className="flex min-w-0 flex-1 items-center gap-2 font-mono">
+          <FileCode className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+          <span className="truncate text-sky-300">~/Desktop/Investigation/{filePath}</span>
+          {dirty && <span className="shrink-0 text-amber-400">*</span>}
         </div>
 
         <div className="flex items-center gap-2">
